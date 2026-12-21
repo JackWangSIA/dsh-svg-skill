@@ -1,0 +1,52 @@
+[
+  {
+    "family": "PingFang SC",
+    "weight": ["400", "500", "600", "700", "800"],
+    "usage": "macOS/iOS 上的中文首选字体——始终不带引号地与 Hiragino Sans GB、Noto Sans SC、Microsoft YaHei 和 sans-serif 配对"
+  },
+  {
+    "family": "Hiragino Sans GB",
+    "weight": ["400", "700"],
+    "usage": "macOS 系统中文无衬线后备字体（fontconfig/cairosvg 可稳定回退使用）"
+  },
+  {
+    "family": "Noto Sans SC",
+    "weight": ["400", "500", "700"],
+    "usage": "跨平台中日韩后备字体——覆盖 Linux/Windows/Android"
+  },
+  {
+    "family": "Microsoft YaHei",
+    "weight": ["400", "700"],
+    "usage": "Windows 中文后备字体（注意：仅保证提供 400 和 700 字重）"
+  },
+  {
+    "family": "Inter",
+    "weight": ["400", "600", "700", "800"],
+    "usage": "bg_dark 与 bg_light 下统一的英文/拉丁文展示字体"
+  },
+  {
+    "family": "JetBrains Mono",
+    "weight": ["400", "600", "700"],
+    "usage": "代码片段、文件路径、参数令牌与等宽标签"
+  },
+  {
+    "family": "SF Mono",
+    "weight": ["400", "600", "700"],
+    "usage": "macOS 等宽后备字体，排在 Menlo 之前"
+  },
+  {
+    "family": "Menlo",
+    "weight": ["400", "700"],
+    "usage": "macOS 内置等宽字体，由 fontconfig 直接索引"
+  },
+  {
+    "family": "Consolas",
+    "weight": ["400", "700"],
+    "usage": "Windows 等宽后备字体，排在通用 monospace 之前"
+  },
+  {
+    "family": "Roboto",
+    "weight": ["400", "700"],
+    "usage": "通用技术类后备字体"
+  }
+]

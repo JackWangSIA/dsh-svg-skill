@@ -1,0 +1,10 @@
+# 核心几何计算、字体度量与内置的零 libcairo 依赖 SVG 预览光栅化器（必需）
+Pillow>=10.0.0
+
+# render_preview.py 中的高速像素占比分析（可选；已内置纯 Pillow 兜底实现）
+numpy>=1.24.0
+
+# 可选的高保真栅格预览与 PNG 导出后端
+# （缺少 libcairo/playwright/resvg 时，render_preview.py 会自动回退到内置的 pillow-svg）
+# cairosvg>=2.7.1
+# playwright>=1.40.0

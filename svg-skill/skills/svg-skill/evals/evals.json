@@ -1,0 +1,70 @@
+{
+  "skill_name": "svg-skill",
+  "evals": [
+    {
+      "id": 1,
+      "slug": "eval-agent-loop-flowchart",
+      "prompt": "我写了一篇讲 Agent Loop 的公众号技术文章，帮我画一张 SVG 闭环流程图，展示 Goal -> Plan -> Act -> Observe -> Feedback Loop 的完整过程。",
+      "expected_output": "一张默认 16:9（1200x675，或按复杂度选用 wechat_article 宽 1200、高 500–1200）的 bg_dark 闭环流程图及对应 layout.json：默认采用 25px 微圆点阵（background_style='dot'）配区外 label-halos 同底遮罩，遵循 Scheme 3 莫兰迪色板与 Color-by-Source 连线原则，所有通用英文词翻译为中文，元素在 Safe Area 内，连线正交且无遮挡、无遗留临时预览目录。",
+      "assertions": [
+        "输出的 SVG 使用 wechat_article 画布宽度 1200（默认 16:9 的 viewBox 为 0 0 1200 675，高度在 500–1200 之间），带非透明的 #050506 背景、25px 圆点阵（内容密集时可回退为纯色）、位于连线之前的 label-halos 标签遮罩，以及 1px 裁切外边框",
+        "所有可见文本元素的 font-size >= 16px，并使用 assets/fonts-whitelist.json 中不带引号、不含 system-ui 的 font-family 字体栈（通过 validate_svg.py --strict，且无豆腐块）",
+        "通用英文词（Agent、Loop、Goal、Plan、Act、Observe、Feedback Loop）按语言策略翻译为中文",
+        "所有颜色均遵循 Scheme 3 令牌，并与其解析后的背景达到 >= 4.5:1 的对比度（validate_svg.py --strict 与 validate_color.py --strict 均通过）",
+        "生成匹配的 <slug>.layout.json 契约文件（metadata.background_style='dot'，内容密集时为 'solid'），并通过 validate_geometry.py --strict，且没有重叠或超出安全区域的元素"
+      ]
+    },
+    {
+      "id": 2,
+      "slug": "eval-rag-vs-agentic-comparison",
+      "prompt": "帮我做一张双核对比的 SVG 图卡用于公众号正文，左边是传统 RAG 检索（Query -> 向量检索 -> 拼接 Prompt -> LLM 生成），右边是 Agentic RAG 检索（Query -> 智能体路由与改写 -> 多工具/知识库迭代检索 -> 反思校验 -> LLM 生成）。",
+      "expected_output": "一张 wechat_article 宽 1200（高 500–1200，如默认 16:9 1200x675、紧凑 2.4:1 1200x500 或 4:3 1200x900）的双栏/双核对比 SVG 图卡及对应 layout.json：comparison 类型路由到纯色无网格底板（background_style='solid'），采用 Scheme 3 莫兰迪强调色，中文优先并保留白名单缩写（RAG, LLM），非白名单英文翻译或用 data-svga-text-kind 标注，字号 >= 16px，通过几何、色彩与语言校验。",
+      "assertions": [
+        "输出的 SVG 使用 wechat_article 画布宽度 1200（高度在 500–1200 之间，例如 16:9 的 1200x675、2.4:1 的 1200x500 或 4:3 的 1200x900），带纯色平铺背景（metadata.background_style='solid'，无网格图案）和 1px 裁切外边框",
+        "所有可见文本元素的 font-size >= 16px，使用不带引号、不含 system-ui 的字体栈，并在预览中清晰渲染且无豆腐块",
+        "所有可见文本通过 validate_language.py --strict（白名单中的 RAG/LLM 保留；非白名单术语翻译或用 data-svga-text-kind 包裹）",
+        "所有颜色均来自 Scheme 3 主题令牌（Color-by-Source / 语义对比），并达到 >= 4.5:1 的文本对比度（validate_color.py 与 validate_svg.py 均通过）",
+        "生成匹配的 <slug>.layout.json 契约文件，并通过 validate_geometry.py --strict"
+      ]
+    },
+    {
+      "id": 3,
+      "slug": "eval-in-place-edit-edge-case",
+      "prompt": "把现有的 gateway-arch.svg 改一下：主标题改成“AI 网关高可用架构 (Claude & OpenAI 双引擎)”，另外把图里右侧的“Order Service”节点改成“计费与限流中心”，并在底部加一条从“计费与限流中心”回到“API 网关”的异步审计虚线。请直接在原文件上更新，不要残留草稿或预览图。",
+      "expected_output": "原位更新 gateway-arch.svg 及其 layout.json（无多余新建 SVG 或残留 preview 目录），主标题居中混排英文（Claude & OpenAI）不触发 cairosvg 多 tspan 居中重叠（拆分为独立 text 或安全锚点），Order Service 替换为中文“计费与限流中心”，新增底部正交返回虚线且端口分离不穿过其他节点。",
+      "files": [
+        "evals/files/gateway-arch.svg",
+        "evals/files/gateway-arch.layout.json"
+      ],
+      "assertions": [
+        "gateway-arch.svg 被原位更新，输出文件夹中没有遗留的草稿 SVG 或预览目录",
+        "右侧节点标题 'Order Service' 替换为 '计费与限流中心'，且一条标签为 '异步审计' 的虚线正交连线将其连回 'API 网关'",
+        "居中的中英文混排主标题避免将 text-anchor='middle' 与多个 <tspan> 子元素组合（不触发 E_TEXT_TSPAN_ANCHOR_UNSAFE，且预览渲染无水平间隙或重叠）",
+        "包括新增 '异步审计' 连线标签在内的所有文本元素，均保持 font-size >= 16px，并使用不带引号的已批准字体",
+        "gateway-arch.layout.json 与新增连线/文本框保持同步，并通过 validate_geometry.py --strict"
+      ]
+    },
+    {
+      "id": 4,
+      "slug": "eval-timeline-light-line",
+      "prompt": "帮我用浅色纸白风格画一张大语言模型演进时间轴（2022–2026），包含 4 个核心里程碑节点，突出工程蓝图刻度感，输出适合公众号正文的 16:9 SVG。",
+      "expected_output": "一张 bg_light（#F7F5F0 纸白底 + #FFFFFF 主卡 + #CCC7BD 1px 外框）16:9 演进时间轴 SVG 及对应 layout.json，timeline 类型自动匹配 background_style='line'（40x40px 1px 淡暖灰线网 #D6D2C9 @ 0.48）配预置 label-halos 同底遮罩，遵循 Scheme 3 莫兰迪色板、5 级字体阶梯及中文优先规范。",
+      "assertions": [
+        "在默认 16:9 的 1200x675 画布上使用 bg_light（#F7F5F0 纸白背景、#FFFFFF 卡片、1px #CCC7BD 外边框）",
+        "将 timeline 图表路由到 metadata.background_style='line'，使用 40x40px、1px 的淡色网格图案（#D6D2C9）和位于连线之前的 label-halos 镂空组",
+        "所有文本 >= 16px，并使用 Scheme 3 bg_light 令牌达到 >= 4.5:1 的对比度（validate_svg.py --strict、validate_color.py --strict、validate_geometry.py --strict 均通过）"
+      ]
+    },
+    {
+      "id": 5,
+      "slug": "eval-custom-640x360-three-gauges",
+      "prompt": "按以下规格生成一张三表盘监控面板 SVG：画布尺寸 640×360，主题 dark，卡片圆角 radius: 8，标题“核心服务运行表盘”，并排展示三个表盘指标：系统健康度 92、服务可用率 88、缓存命中率 64（量程均为 0–100，未提供判定阈值口径）。",
+      "expected_output": "一张精确保持 640×360 自定义画布（metadata.platform='custom'，不私自放大为 1200 宽）的暗色三表盘 SVG 及对应 layout.json：卡片圆角 rx=8，采用无连线契约（edges: []），表盘弧线/刻度/指针标注为 data-svga-role='decoration'，仅展示 92/88/64 数值与 0–100 量程端点，严禁自拟判定胶囊（如达标/关注/正常）或未提供的阈值口径，通过 run_pipeline.py --strict 与 render_preview.py --platform auto --strict 且无残留临时文件。",
+      "assertions": [
+        "输出的 SVG 精确保持用户指定的 640x360 画布（width='640' height='360' viewBox='0 0 640 360'，metadata.platform='custom'），不缩放到 1200 宽，且三张表盘卡片均使用 rx='8'",
+        "显示 3 个表盘面板，数值为 92、88、64，量程端点为 0–100，并严格省略自行编造的阈值判定胶囊（如 达标/关注/正常/警告/异常）或未提供的判定阈值口径",
+        "使用无连线的布局契约（<slug>.layout.json 中 edges: []），将表盘弧线/刻度/指针标记为 data-svga-role='decoration'，并通过 validate_svg.py --strict、validate_color.py --strict、validate_language.py --strict 和 validate_geometry.py --strict，且无残留预览/辅助文件"
+      ]
+    }
+  ]
+}
