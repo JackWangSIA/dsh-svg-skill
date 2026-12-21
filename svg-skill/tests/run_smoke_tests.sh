@@ -157,7 +157,7 @@ expect_render_status() {
         if [ ! -f "$RTMPD/visual_report.json" ]; then
             disk_ok=0
         else
-            python3 -c "import json; json.load(open('$RTMPD/visual_report.json'))" 2>/dev/null || disk_ok=0
+            python3 -c "import json, sys; json.load(open(sys.argv[1], encoding='utf-8'))" "$RTMPD/visual_report.json" 2>/dev/null || disk_ok=0
         fi
         [ -f "$RTMPD/preview.png" ] || disk_ok=0
         [ -f "$RTMPD/thumbnail_crop.png" ] || disk_ok=0
@@ -198,7 +198,7 @@ expect_render_transparent() {
     if [ ! -f "$RTMPD/visual_report.json" ]; then
         disk_ok=0
     else
-        python3 -c "import json; json.load(open('$RTMPD/visual_report.json'))" 2>/dev/null || disk_ok=0
+        python3 -c "import json, sys; json.load(open(sys.argv[1], encoding='utf-8'))" "$RTMPD/visual_report.json" 2>/dev/null || disk_ok=0
     fi
     [ -f "$RTMPD/preview.png" ] || disk_ok=0
 

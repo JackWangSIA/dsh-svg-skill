@@ -47,7 +47,7 @@ pip install -r .\svg-skill\skills\svg-skill\requirements.txt
 
 - **中文化并改名（2026-12-21）**：技能名称改为 `svg-skill`。27 个技能文件中的 24 个已中文化，覆盖说明文档、参考手册、资源说明、评测断言，以及脚本注释、docstring、CLI 帮助与提示/报错文案；代码标识符、错误码、枚举值与命令保持原样。包内的 `assets/language-policy.json`、`evals/trigger-queries.json`、`evals/files/gateway-arch.svg` 为规则数据或已中文的内容，保持原样。
 - **自动触发**：`SKILL.md` 的 `description` 改为 189 字符的纯中文触发词版。
-- **Windows 兼容与编码修正**：starter 模板图例文本框加宽——`legend-async` 132→180、`legend-radius` 270→360、`legend_area` 920→950（深浅两套）；读取布局 JSON 时统一显式使用 UTF-8，避免 Windows 默认代码页读取中文失败；测试断言随中文提示同步更新。
+- **Windows 兼容与编码修正**：starter 模板图例文本框加宽——`legend-async` 132→180、`legend-radius` 270→360、`legend_area` 920→950（深浅两套）；读取布局 JSON 与中文预览报告时统一显式使用 UTF-8，避免 Windows 默认代码页读取中文失败；测试断言随中文提示同步更新；冒烟与发布脚本改用参数传递文件路径，兼容 Windows Git Bash。
 - **真实字形预览**：`render_preview.py` 的后端链新增本机 Edge/Chrome 无头截图（`chromium-headless`），没有 Playwright 也能看到真实字体；可用 `SVGA_BROWSER` 指定浏览器路径。
 - **受限沙箱回退**：系统临时目录不可写时，`run_pipeline.py` 自动改用输出目录旁的 `.svga-stage-*`，`render_preview.py` 改用普通 mkdir 创建隔离预览目录。
 - **运行说明**：`SKILL.md` 包含「DSH / Windows 运行提示」（`python` 命令、`$env:TEMP`、浏览器预览、回退机制）。

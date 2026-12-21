@@ -9,7 +9,7 @@
 | 名称与目录 | 技能名与目录 `guage-svg-gen` → `svg-skill`；`skills/` 下目录同步改名；根 README、`dsh/AGENTS.md.rule.md`、Gemini 扩展清单、安装/打包/发布脚本与冒烟测试的路径引用同步更新 |
 | 技能内容 | 27 个文件中 24 个改写为简体中文：`SKILL.md`、`README.md`、`references/`、资源说明、评测断言、脚本注释/docstring、CLI 帮助与提示/报错文案 |
 | 保留原样 | `assets/language-policy.json`（语言策略规则数据）、`evals/trigger-queries.json`（查询已是中文，分类标识为程序匹配用）、`evals/files/gateway-arch.svg`（可见文案已是中文） |
-| 行为相关修正 | 同步测试中的消息断言（如 `已声明的角色：`、`无效的 metadata.background_style`）；`validate_svg.py`、`validate_geometry.py`、`fix_svg.py` 读取布局 JSON 时显式使用 UTF-8，避免 Windows 默认代码页读取中文失败 |
+| 行为相关修正 | 同步测试中的消息断言（如 `已声明的角色：`、`无效的 metadata.background_style`）；`validate_svg.py`、`validate_geometry.py`、`fix_svg.py` 读取布局 JSON 及 `tests/run_smoke_tests.sh` 读取中文预览报告时显式使用 UTF-8，避免 Windows 默认代码页读取中文失败；冒烟与发布脚本以参数传递文件路径，兼容 Windows Git Bash |
 | 文档与发布辅助 | 根 README、`svg-skill/README.md`、本文档更新新名称与路径；移除上游英文 `README.en.md`；`dsh/trigger-description.txt` 改为 189 字符纯中文版 |
 
 仍保留的英文：技术专名、命令、字段与数据标识符、错误码、枚举值及上游来源 URL。`guage-svg-gen` 仅作为上游来源名出现在版权/来源说明中。

@@ -30,7 +30,7 @@ check_json() {
         fail "文件不存在: ${f#$REPO_ROOT/}"
         return
     fi
-    if python3 -c "import json; json.load(open('$f', encoding='utf-8'))" 2>/dev/null; then
+    if python3 -c 'import json, sys; json.load(open(sys.argv[1], encoding="utf-8"))' "$f" 2>/dev/null; then
         ok "${f#$REPO_ROOT/}"
     else
         fail "${f#$REPO_ROOT/} — JSONDecodeError"
@@ -138,15 +138,15 @@ for rel in "${REQUIRED[@]}"; do
 done
 
 SKILL_VER=$(python3 -c '
-import re, pathlib
-txt = pathlib.Path("'"$REPO_ROOT/skills/svg-skill/SKILL.md"'").read_text(encoding="utf-8")
+import re, pathlib, sys
+txt = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
 m = re.search(r"version:\s*\"([^\"]+)\"", txt)
 print(m.group(1) if m else "")
-')
+' "$REPO_ROOT/skills/svg-skill/SKILL.md")
 EXT_VER=$(python3 -c '
-import json, pathlib
-print(json.loads(pathlib.Path("'"$REPO_ROOT/integrations/gemini/gemini-extension.json"'").read_text(encoding="utf-8")).get("version", ""))
-')
+import json, pathlib, sys
+print(json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")).get("version", ""))
+' "$REPO_ROOT/integrations/gemini/gemini-extension.json")
 if [ -n "$SKILL_VER" ] && [ "$SKILL_VER" = "$EXT_VER" ] && grep -q "v$SKILL_VER" "$REPO_ROOT/README.md"; then
     ok "版本一致: $SKILL_VER (SKILL.md / gemini-extension.json / README.md)"
 else
