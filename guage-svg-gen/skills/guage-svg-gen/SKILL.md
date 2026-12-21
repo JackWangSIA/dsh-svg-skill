@@ -138,7 +138,7 @@ Save `<slug>.layout.json` in the target output directory with required root keys
 ## Validation, Visual QA & Lifecycle Workflow
 
 Run all commands from the skill root directory (`SKILL.md` parent) using relative script paths.
-- **Mandatory Official CLI Execution (Never Bypass)**: Always execute `scripts/run_pipeline.py` (Step 1) and `scripts/render_preview.py` (Step 2) via CLI. Both scripts natively support **any arbitrary `W×H` canvas** (`480×300`, `600×340`, `640×360`, `1200×675`, `1800×766`), **edge-less charts** (`"edges": []` or omitted `"edges"` for gauges/dashboards `三表盘`), and **zero-`libcairo` environments** (`render_preview.py` has a built-in pure-Python Pillow SVG rasterizer fallback when `playwright` and `cairosvg`/`libcairo` are unavailable). **Never** write custom `audit.py`/`collect_validation.py` wrappers to replace `run_pipeline.py`, **never** import internal `_render_playwright` via `sys.path`, and **never** save `preview.png` into the deliverable `output/` directory.
+- **Mandatory Official CLI Execution (Never Bypass)**: Always execute `scripts/run_pipeline.py` (Step 1) and `scripts/render_preview.py` (Step 2) via CLI. Both scripts natively support **any arbitrary `W×H` canvas** (`480×300`, `600×340`, `640×360`, `1200×675`, `1800×766`), **edge-less charts** (`"edges": []` or omitted `"edges"` for gauges/dashboards `三表盘`), and **zero-`libcairo` environments** (`render_preview.py` falls back through `resvg`/`rsvg-convert` → local Edge/Chrome headless screenshot → built-in pure-Python Pillow SVG rasterizer). **Never** write custom `audit.py`/`collect_validation.py` wrappers to replace `run_pipeline.py`, **never** import internal `_render_playwright` via `sys.path`, and **never** save `preview.png` into the deliverable `output/` directory.
 
 ### Step 1: Run Full Validation & Optimization Pipeline
 Write new draft SVGs in the system temp directory (`/tmp/<slug>.draft.svg`) so aborted drafts never pollute the deliverable workspace:
@@ -160,6 +160,11 @@ python3 scripts/run_pipeline.py \
 
 *(Note: `run_pipeline.py` automatically runs schema, structural/contrast/font, language, color, geometry, auto-fixer, and SVG optimization checks. Run individual scripts `validate_svg.py`, `validate_geometry.py`, `validate_color.py`, `validate_language.py`, `fix_svg.py`, or `optimize_svg.py` only when isolating a specific error.)*
 
+### DSH / Windows 运行提示
+- Windows 没有 `python3` 时用 `python`、`py -3`，或 DSH `load_workspace_dependencies` 返回的 Python 绝对路径；草稿目录用 `$env:TEMP` 而不是 `/tmp`。
+- 预览后端在 `resvg`/`rsvg-convert` 之后会尝试本机 Edge/Chrome 的 headless 截图（真实字形，可用 `SVGA_BROWSER` 指定浏览器路径），最后才回退 `pillow-svg` 色块预览。
+- 受限沙箱导致系统临时目录不可写时，`run_pipeline.py` 会自动把暂存目录回退到输出目录旁的 `.svga-stage-*`（用完即删），`render_preview.py` 也会改用普通目录创建隔离预览目录；仍失败再改用完全访问权限的会话。
+
 ### Step 2: Run Isolated Preview QA, Visually Inspect, Then Clean Up
 Omit `--out-dir` so preview files land in an isolated system temp folder (`guage-svg-gen-preview`). `--platform` defaults to `auto` (which automatically accepts `wechat_article`, `wechat_cover`, or any arbitrary `custom` `W×H` canvas such as `640×360` or `600×340`):
 
@@ -170,7 +175,7 @@ python3 scripts/render_preview.py \
   --strict --json
 ```
 
-1. **Zero-`libcairo` built-in backend chain & visual check**: `render_preview.py` automatically chains `playwright` → `cairosvg` → `resvg`/`rsvg-convert` → built-in `pillow-svg` (pure Python + Pillow, zero native C or browser dependency), so it runs and exits `0` (`status: "PASS"`) even on machines without `libcairo` or `playwright`. Open and inspect the returned `preview_path` (`preview.png`) and `thumbnail_crop_path` (`thumbnail_crop.png`) to confirm zero text overlap, clipping, or filter degradation, and `warn_flags: []`.
+1. **Zero-`libcairo` built-in backend chain & visual check**: `render_preview.py` automatically chains `playwright` → `cairosvg` → `resvg`/`rsvg-convert` → local Edge/Chrome headless → built-in `pillow-svg` (pure Python + Pillow, zero native C or browser dependency), so it runs and exits `0` (`status: "PASS"`) even on machines without `libcairo` or `playwright`. Open and inspect the returned `preview_path` (`preview.png`) and `thumbnail_crop_path` (`thumbnail_crop.png`) to confirm zero text overlap, clipping, or filter degradation, and `warn_flags: []`.
 2. **Mandatory cleanup (including fallback/helper script residue check)**:
    - Immediately remove the isolated preview directory after inspection:
      ```bash

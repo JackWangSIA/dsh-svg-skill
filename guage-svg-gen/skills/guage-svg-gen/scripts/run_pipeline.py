@@ -15,8 +15,10 @@ import re
 import sys
 import hashlib
 import shlex
+import secrets
 import shutil
 import tempfile
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 
@@ -47,6 +49,42 @@ ID_RE = re.compile(r"^[a-z0-9-]+$")
 PORT_REF_RE = re.compile(r"^[a-z0-9-]+\.[a-z0-9-]+$")
 HEX6_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
 VIEWBOX_RE = re.compile(r"^-?\d+(\.\d+)? -?\d+(\.\d+)? \d+(\.\d+)? \d+(\.\d+)?$")
+
+
+@contextmanager
+def staging_dir(fallback_parent):
+    """Yield a writable staging directory; when the system temp is restricted, fall back beside the output."""
+    temp_ctx = None
+    stage_path = None
+    try:
+        temp_ctx = tempfile.TemporaryDirectory()
+        stage_path = Path(temp_ctx.name)
+        probe = stage_path / ".write-probe"
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink()
+    except Exception:
+        if temp_ctx is not None:
+            try:
+                temp_ctx.cleanup()
+            except Exception:
+                pass
+        temp_ctx = None
+        stage_path = Path(fallback_parent) / f".svga-stage-{os.getpid()}-{secrets.token_hex(4)}"
+        stage_path.mkdir(parents=True, exist_ok=True)
+        probe = stage_path / ".write-probe"
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink()
+        print(f"[*] Staging fallback (system temp restricted): {stage_path}", file=sys.stderr)
+    try:
+        yield str(stage_path)
+    finally:
+        if stage_path is not None:
+            shutil.rmtree(stage_path, ignore_errors=True)
+        if temp_ctx is not None:
+            try:
+                temp_ctx.cleanup()
+            except Exception:
+                pass
 
 
 def get_file_hash(path):
@@ -285,7 +323,7 @@ def main():
             }, ensure_ascii=False, indent=2))
             sys.exit(3)
 
-    with tempfile.TemporaryDirectory() as stage_dir:
+    with staging_dir(out_dir) as stage_dir:
         stage_svg_path = Path(stage_dir) / f"{target_filename}.svg"
         stage_png_path = Path(stage_dir) / f"{target_filename}.png"
         shutil.copy(args.svg, stage_svg_path)

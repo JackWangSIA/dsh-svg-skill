@@ -12,6 +12,7 @@ render_preview.py — QA 预览渲染器
 将 SVG 渲染为 preview.png + thumbnail_crop.png，并输出 visual_report.json。
 Primary backend : Playwright / Chromium（omit_background=True，保留真实透明度）
 Fallback backend: cairosvg（需 libcairo 本地库）
+                  → resvg / rsvg-convert → 本机 Chromium/Edge headless → 纯 Pillow 兜底
 图像分析      : Pillow + numpy（可选；缺失时使用纯 Pillow 全通道分析）
 
 状态语义
@@ -27,6 +28,7 @@ import argparse
 import json
 import os
 import re
+import secrets
 import shutil
 import sys
 import tempfile
@@ -138,6 +140,83 @@ def _render_cli_rasterizer(svg_path, width, height, scale, out_path):
             except Exception:
                 continue
     raise ImportError("resvg / rsvg-convert not found")
+
+
+def _find_headless_browser():
+    """Locate an installed Chromium-based browser binary for CLI headless screenshots."""
+    candidates = []
+    env_exe = os.environ.get("SVGA_BROWSER")
+    if env_exe:
+        candidates.append(env_exe)
+    for name in ("msedge", "chrome", "chromium", "chromium-browser", "google-chrome", "google-chrome-stable"):
+        found = shutil.which(name)
+        if found:
+            candidates.append(found)
+    if os.name == "nt":
+        for base in (os.environ.get("PROGRAMFILES"), os.environ.get("PROGRAMFILES(X86)"), os.environ.get("LOCALAPPDATA")):
+            if not base:
+                continue
+            for rel in (
+                ("Microsoft", "Edge", "Application", "msedge.exe"),
+                ("Google", "Chrome", "Application", "chrome.exe"),
+                ("Chromium", "Application", "chrome.exe"),
+            ):
+                candidates.append(os.path.join(base, *rel))
+    else:
+        candidates.extend([
+            "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser",
+            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+            "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+            "/Applications/Chromium.app/Contents/MacOS/Chromium",
+        ])
+    for cand in candidates:
+        if cand and Path(cand).is_file():
+            return cand
+    return None
+
+
+def _render_headless_browser(svg_path, width, height, scale, out_path):
+    """Render with an installed Chromium/Edge via CLI headless screenshot (no Playwright needed)."""
+    import subprocess
+    exe = _find_headless_browser()
+    if not exe:
+        raise ImportError("no Chromium/Edge/Chrome executable found")
+    w = max(1, int(width * scale))
+    h = max(1, int(height * scale))
+    work = Path(out_path).parent
+    svg_text = Path(svg_path).read_text(encoding="utf-8")
+    html = (
+        "<!doctype html><html><head><meta charset='utf-8'>"
+        "<style>html,body{margin:0;padding:0;background:transparent;overflow:hidden}"
+        f"svg{{display:block;width:{w}px;height:{h}px}}</style></head>"
+        f"<body>{svg_text}</body></html>"
+    )
+    html_path = work / "_headless_preview.html"
+    shot_path = work / "_headless_shot.png"
+    profile_dir = work / "_headless_profile"
+    html_path.write_text(html, encoding="utf-8")
+    try:
+        args = [
+            exe, "--headless=new", "--disable-gpu", "--hide-scrollbars",
+            "--force-device-scale-factor=1", f"--window-size={w},{h}",
+            "--default-background-color=00000000", f"--user-data-dir={profile_dir}",
+            f"--screenshot={shot_path}", html_path.resolve().as_uri(),
+        ]
+        try:
+            subprocess.run(args, capture_output=True, timeout=90)
+        except subprocess.TimeoutExpired as exc:
+            raise RuntimeError(f"headless browser timed out after {exc.timeout}s") from exc
+        if not shot_path.exists() or shot_path.stat().st_size == 0:
+            raise RuntimeError("headless browser produced no screenshot")
+        shutil.move(str(shot_path), str(out_path))
+    finally:
+        for leftover in (html_path, shot_path):
+            try:
+                leftover.unlink()
+            except OSError:
+                pass
+        shutil.rmtree(profile_dir, ignore_errors=True)
+    return "chromium-headless"
 
 
 def _parse_hex_rgba(color_str, opacity=1.0):
@@ -351,12 +430,13 @@ def _render_pillow_svg(svg_path, width, height, scale, out_path):
 
 
 def render_preview(svg_path, width, height, scale, out_path):
-    """依次尝试 Playwright → cairosvg → resvg/rsvg-convert → 纯 Pillow 兜底光栅化。返回 backend 名称。"""
+    """依次尝试 Playwright → cairosvg → resvg/rsvg-convert → 本机 Chromium/Edge headless → 纯 Pillow 兜底光栅化。返回 backend 名称。"""
     errors = []
     for fn, name in [
         (_render_playwright, "playwright"),
         (_render_cairosvg, "cairosvg"),
         (_render_cli_rasterizer, "resvg/rsvg-convert"),
+        (_render_headless_browser, "chromium-headless"),
         (_render_pillow_svg, "pillow-svg"),
     ]:
         try:
@@ -531,6 +611,28 @@ def get_default_preview_root():
     return Path(tempfile.gettempdir()) / "guage-svg-gen-preview"
 
 
+def _make_isolated_preview_dir(preview_root, stem):
+    """Create an isolated preview dir; fall back to a plain-mkdir dir when mode-restricted mkdtemp is blocked."""
+    preview_root = Path(preview_root)
+    try:
+        return Path(tempfile.mkdtemp(prefix=f"{stem}_", dir=str(preview_root))).resolve()
+    except Exception:
+        pass
+    preview_root.mkdir(parents=True, exist_ok=True)
+    last_err = None
+    for _ in range(5):
+        cand = preview_root / f"{stem}_{secrets.token_hex(4)}"
+        try:
+            cand.mkdir()
+            probe = cand / ".write-probe"
+            probe.write_text("ok", encoding="utf-8")
+            probe.unlink()
+            return cand.resolve()
+        except Exception as exc:
+            last_err = exc
+    raise RuntimeError(f"cannot create writable preview dir under {preview_root}: {last_err}")
+
+
 def cleanup_preview_dir(target_dir):
     """Safely remove a generated QA preview directory (including fallback qa/preview folders without deliverables)."""
     p = Path(target_dir).resolve()
@@ -624,7 +726,7 @@ def main():
     else:
         preview_root = get_default_preview_root()
         preview_root.mkdir(parents=True, exist_ok=True)
-        out_dir = Path(tempfile.mkdtemp(prefix=f"{svg_path.stem}_", dir=str(preview_root))).resolve()
+        out_dir = _make_isolated_preview_dir(preview_root, svg_path.stem)
         is_isolated_temp = True
 
     preview_path = out_dir / "preview.png"

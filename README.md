@@ -33,7 +33,7 @@ pip install -r .\guage-svg-gen\skills\guage-svg-gen\requirements.txt
 ```
 
 - 无需重启，下一次会话生效。
-- 技能脚本需要可写的系统临时目录；在 DSH 里请使用**完全访问**权限，否则 `run_pipeline.py` 可能报 `PermissionError`。
+- 建议在**完全访问**权限会话中运行；受限沙箱下系统临时目录可能不可写，脚本已内置回退（见下方改动说明）。
 
 ## 使用
 
@@ -41,16 +41,21 @@ pip install -r .\guage-svg-gen\skills\guage-svg-gen\requirements.txt
 
 产物为 `<slug>.svg` + `<slug>.layout.json`，默认输出到 `~/Documents/workspace/svg-architect`。
 
-## 相对上游的改动
+## 相对上游的改动（均基于 v0.17.30）
 
-- `SKILL.md` 的 `description` 换成 445 字符的中文优先触发词版本；正文与上游 32KB 全文一致
-- 修复 starter 模板在 Windows 字体下图例文本框溢出：`legend-async` 132→180、`legend-radius` 270→360、`legend_area` 920→950（深浅两套）
-- 其余文件（README、evals、测试、文档、模板资源）与上游 v0.17.30 完全一致
+- **自动触发**：`SKILL.md` 的 `description` 换成 445 字符的中文优先触发词版本；正文保留上游全文
+- **Windows 模板修复**：starter 模板图例文本框过窄导致溢出——`legend-async` 132→180、`legend-radius` 270→360、`legend_area` 920→950（深浅两套）
+- **真实字形预览**：`render_preview.py` 的后端链新增本机 Edge/Chrome headless 截图（`chromium-headless`），没有 Playwright 也能看到真实字体；可用 `SVGA_BROWSER` 指定浏览器路径
+- **受限沙箱回退**：系统临时目录不可写时，`run_pipeline.py` 自动改用输出目录旁的 `.svga-stage-*`，`render_preview.py` 改用普通 mkdir 创建隔离预览目录
+- **运行说明**：`SKILL.md` 新增「DSH / Windows 运行提示」（`python` 命令、`$env:TEMP`、浏览器预览、回退机制）
+
+其余文件（README、evals、测试、文档、模板资源）与上游 v0.17.30 一致。
 
 ## 验证
 
 - 技能自带单测 `scripts/test_skill_scripts.py`：**15 / 15 通过**
-- 演示图走官方管线：`run_pipeline.py --strict` → `SUCCESS`；`render_preview.py --strict` → `PASS`
+- 演示图走官方管线：`run_pipeline.py --strict` → `SUCCESS`；`render_preview.py --strict` → `PASS`（backend: `chromium-headless`）
+- 模拟系统临时目录失败：管线与预览均自动回退并成功
 
 ## 来源与版权
 
