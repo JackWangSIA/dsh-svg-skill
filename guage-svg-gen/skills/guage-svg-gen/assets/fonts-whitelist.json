@@ -1,0 +1,52 @@
+[
+  {
+    "family": "PingFang SC",
+    "weight": ["400", "500", "600", "700", "800"],
+    "usage": "Chinese primary on macOS/iOS — always pair unquoted with Hiragino Sans GB, Noto Sans SC, Microsoft YaHei, and sans-serif"
+  },
+  {
+    "family": "Hiragino Sans GB",
+    "weight": ["400", "700"],
+    "usage": "macOS system Chinese sans fallback (relied on cleanly by fontconfig/cairosvg)"
+  },
+  {
+    "family": "Noto Sans SC",
+    "weight": ["400", "500", "700"],
+    "usage": "Cross-platform CJK fallback — covers Linux/Windows/Android"
+  },
+  {
+    "family": "Microsoft YaHei",
+    "weight": ["400", "700"],
+    "usage": "Windows Chinese fallback (note: only 400 and 700 weights are guaranteed)"
+  },
+  {
+    "family": "Inter",
+    "weight": ["400", "600", "700", "800"],
+    "usage": "Unified English/Latin display text across bg_dark and bg_light"
+  },
+  {
+    "family": "JetBrains Mono",
+    "weight": ["400", "600", "700"],
+    "usage": "Code snippets, file paths, parameter tokens, and monospace labels"
+  },
+  {
+    "family": "SF Mono",
+    "weight": ["400", "600", "700"],
+    "usage": "macOS monospace fallback before Menlo"
+  },
+  {
+    "family": "Menlo",
+    "weight": ["400", "700"],
+    "usage": "macOS built-in monospace font indexed directly by fontconfig"
+  },
+  {
+    "family": "Consolas",
+    "weight": ["400", "700"],
+    "usage": "Windows monospace fallback before generic monospace"
+  },
+  {
+    "family": "Roboto",
+    "weight": ["400", "700"],
+    "usage": "Generic tech fallback"
+  }
+]
