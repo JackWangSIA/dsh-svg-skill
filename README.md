@@ -2,6 +2,12 @@
 
 DSH（DeepSeek Harness）可用的完整 **guage-svg-gen v0.17.30** 技能：完整上游源码 + DSH 自动触发配置。
 
+## 演示
+
+![灵感工厂：人与智能体的六道创意工序](demo/inspiration-factory.png)
+
+<p align="center"><sub>用本技能生成的演示图《灵感工厂》 · 1200×675 · 深色点阵主题 · 四重门禁全部通过</sub></p>
+
 ## 目录
 
 | 路径 | 内容 |
